@@ -24,7 +24,7 @@ Agents can change type, state, lock, priority, queue, service, SLA, owner, and r
 
 **Installation**
 
-Download the [package](https://download.znuny.org/releases/packages/) and install it via admin interface -> package manager.
+Use the online repository **Znuny Open Source Add-ons** from the package manager to install the add-on. From the command line use this command: bin/znuny.Console.pl Admin::Package::Install  https://addons.znuny.com/public/:Znuny-FlexEdit
 
 **Configuration**
 
