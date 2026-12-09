@@ -58,29 +58,53 @@ my $TicketID = $TicketObject->TicketCreate(
     OwnerID      => $UserID,
     UserID       => 1,
 );
-$Self->True( $TicketID, 'Ticket created.' );
+$Self->True(
+    $TicketID,
+    'Ticket created.'
+);
 
 # Global and user switch.
-$Self->True( $FlexEditObject->IsActive( UserID => $UserID ), 'Active by default.' );
+$Self->True(
+    $FlexEditObject->IsActive( UserID => $UserID ),
+    'Active by default.'
+);
 
 my %Editable = $FlexEditObject->GetEditableFields(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->True( $Editable{Priority}, 'Priority is editable.' );
-$Self->True( $Editable{Queue},    'Queue is editable.' );
+
+$Self->True(
+    $Editable{Priority},
+    'Priority is editable.'
+);
+
+$Self->True(
+    $Editable{Queue},
+    'Queue is editable.'
+);
 
 $UserObject->SetPreferences(
     Key    => 'UserFlexEditEnabled',
     Value  => 0,
     UserID => $UserID,
 );
-$Self->False( $FlexEditObject->IsActive( UserID => $UserID ), 'Disabled by user preference.' );
+
+$Self->False(
+    $FlexEditObject->IsActive( UserID => $UserID ),
+    'Disabled by user preference.',
+);
+
 %Editable = $FlexEditObject->GetEditableFields(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->Is( scalar keys %Editable, 0, 'Nothing editable if disabled by user preference.' );
+
+$Self->Is(
+    scalar keys %Editable,
+    0,
+    'Nothing editable if disabled by user preference.',
+);
 
 $UserObject->SetPreferences(
     Key    => 'UserFlexEditEnabled',
@@ -88,27 +112,42 @@ $UserObject->SetPreferences(
     UserID => $UserID,
 );
 
-my %Fields = %{ $ConfigObject->Get('Ticket::Frontend::AgentTicketFlexEdit')->{Fields} };
 $HelperObject->ConfigSettingChange(
     Key   => 'Ticket::Frontend::AgentTicketFlexEdit###Enabled',
     Value => 0,
 );
-$Self->False( $FlexEditObject->IsActive( UserID => $UserID ), 'Disabled globally.' );
+
+$Self->False(
+    $FlexEditObject->IsActive( UserID => $UserID ),
+    'Disabled globally.',
+);
+
 $HelperObject->ConfigSettingChange(
     Key   => 'Ticket::Frontend::AgentTicketFlexEdit###Enabled',
     Value => 1,
 );
 
 # Field list.
+my %Fields = %{ $ConfigObject->Get('Ticket::Frontend::AgentTicketFlexEdit')->{Fields} || {} };
+
 $HelperObject->ConfigSettingChange(
     Key   => 'Ticket::Frontend::AgentTicketFlexEdit###Fields',
-    Value => { %Fields, Priority => 0 },
+    Value => {
+        %Fields,
+        Priority => 0,
+    },
 );
+
 %Editable = $FlexEditObject->GetEditableFields(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->False( $Editable{Priority}, 'Priority not editable if disabled in field list.' );
+
+$Self->False(
+    $Editable{Priority},
+    'Priority not editable if disabled in field list.'
+);
+
 $HelperObject->ConfigSettingChange(
     Key   => 'Ticket::Frontend::AgentTicketFlexEdit###Fields',
     Value => \%Fields,
@@ -145,8 +184,15 @@ my $Values = $FlexEditObject->GetPossibleValues(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->True( ( grep { $_ eq '1 very low' } values %{$Values} ) ? 1 : 0, 'ACL for AgentTicketNote is ignored.' );
-$Self->False( $Values->{$PriorityID}, 'ACL without action filter (queue) is applied.' );
+
+$Self->True(
+    ( grep { $_ eq '1 very low' } values %{$Values} ) ? 1 : 0, 'ACL for AgentTicketNote is ignored.'
+);
+
+$Self->False(
+    $Values->{$PriorityID},
+    'ACL without action filter (queue) is applied.'
+);
 
 my $Result = $FlexEditObject->SetField(
     Field    => 'Priority',
@@ -154,7 +200,11 @@ my $Result = $FlexEditObject->SetField(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->False( $Result->{Success}, 'Value forbidden by ACL is rejected.' );
+
+$Self->False(
+    $Result->{Success},
+    'Value forbidden by ACL is rejected.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'Priority',
@@ -162,12 +212,21 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'Allowed value is set.' . ( $Result->{Error} ? " ($Result->{Error})" : '' ) );
+
+$Self->True(
+    $Result->{Success},
+    'Allowed value is set.' . ( $Result->{Error} ? " ($Result->{Error})" : '' )
+);
+
 my %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID,
     UserID   => 1,
 );
-$Self->Is( $Ticket{PriorityID}, 4, 'Priority updated.' );
+$Self->Is(
+    $Ticket{PriorityID},
+    4,
+    'Priority updated.',
+);
 
 # ACL denying the whole action.
 $HelperObject->ConfigSettingChange(
@@ -203,7 +262,11 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->False( $Result->{Success}, 'Pending state without date is rejected.' );
+
+$Self->False(
+    $Result->{Success},
+    'Pending state without date is rejected.'
+);
 
 my $DateTimeObject = $Kernel::OM->Create('Kernel::System::DateTime');
 $DateTimeObject->Add( Days => 2 );
@@ -220,13 +283,27 @@ $Result = $FlexEditObject->SetField(
     Hour     => $DateTime->{Hour},
     Minute   => $DateTime->{Minute},
 );
-$Self->True( $Result->{Success}, 'Pending state with date is set.' );
+
+$Self->True(
+    $Result->{Success},
+    'Pending state with date is set.'
+);
+
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID,
     UserID   => 1,
 );
-$Self->Is( $Ticket{State}, 'pending reminder', 'State updated.' );
-$Self->True( $Ticket{UntilTime} > 0, 'Pending time set.' );
+
+$Self->Is(
+    $Ticket{State},
+    'pending reminder',
+    'State updated.'
+);
+
+$Self->True(
+    $Ticket{UntilTime} > 0,
+    'Pending time set.'
+);
 
 # Lock makes the agent owner.
 $Result = $FlexEditObject->SetField(
@@ -235,7 +312,11 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'Ticket locked.' );
+
+$Self->True(
+    $Result->{Success},
+    'Ticket locked.'
+);
 
 # Invalid value.
 $Result = $FlexEditObject->SetField(
@@ -244,7 +325,11 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID,
     UserID   => $UserID,
 );
-$Self->False( $Result->{Success}, 'Unknown queue is rejected.' );
+
+$Self->False(
+    $Result->{Success},
+    'Unknown queue is rejected.'
+);
 
 #
 # Optional ticket features: field list follows the core switches.
@@ -296,11 +381,18 @@ for my $TypeName (qw(Incident Request Forbidden)) {
         ValidID => 1,
         UserID  => 1,
     );
-    $Self->True( $TypeIDs{$TypeName}, "Type $TypeName created." );
+
+    $Self->True(
+        $TypeIDs{$TypeName},
+        "Type $TypeName created."
+    );
 }
 
 my $CustomerUserLogin = $HelperObject->TestCustomerUserCreate();
-$Self->True( $CustomerUserLogin, 'Customer user created.' );
+$Self->True(
+    $CustomerUserLogin,
+    'Customer user created.'
+);
 
 my %ServiceIDs;
 for my $ServiceName (qw(Hardware Software NotAssigned)) {
@@ -309,7 +401,10 @@ for my $ServiceName (qw(Hardware Software NotAssigned)) {
         ValidID => 1,
         UserID  => 1,
     );
-    $Self->True( $ServiceIDs{$ServiceName}, "Service $ServiceName created." );
+    $Self->True(
+        $ServiceIDs{$ServiceName},
+        "Service $ServiceName created."
+    );
 }
 
 # Only Hardware and Software are available for the customer user.
@@ -330,7 +425,10 @@ for my $ServiceName (qw(Hardware Software)) {
         ValidID    => 1,
         UserID     => 1,
     );
-    $Self->True( $SLAIDs{$ServiceName}, "SLA for $ServiceName created." );
+    $Self->True(
+        $SLAIDs{$ServiceName},
+        "SLA for $ServiceName created."
+    );
 }
 
 my ( $ResponsibleLogin, $ResponsibleID ) = $HelperObject->TestUserCreate(
@@ -353,23 +451,37 @@ my $TicketID2 = $TicketObject->TicketCreate(
     ResponsibleID => $UserID,
     UserID        => 1,
 );
-$Self->True( $TicketID2, 'Ticket 2 created.' );
+$Self->True(
+    $TicketID2,
+    'Ticket 2 created.'
+);
 
 %Editable = $FlexEditObject->GetEditableFields(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
 for my $Field (qw(Type Service Responsible)) {
-    $Self->True( $Editable{$Field}, "$Field is editable." );
+    $Self->True(
+        $Editable{$Field},
+        "$Field is editable."
+    );
 }
-$Self->True( $Editable{SLA}, 'SLA is editable (together with a service).' );
+$Self->True(
+    $Editable{SLA},
+    'SLA is editable (together with a service).'
+);
 
 $Values = $FlexEditObject->GetPossibleValues(
     Field    => 'SLA',
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->IsDeeply( [ sort keys %{$Values} ], [''], 'Without a service only the empty SLA is possible.' );
+
+$Self->IsDeeply(
+    [ sort keys %{$Values} ],
+    [''],
+    'Without a service only the empty SLA is possible.'
+);
 
 # A pending (not yet saved) service is used for the SLA list.
 $Values = $FlexEditObject->GetPossibleValues(
@@ -378,8 +490,14 @@ $Values = $FlexEditObject->GetPossibleValues(
     UserID    => $UserID,
     Overrides => { Service => $ServiceIDs{Software} },
 );
-$Self->True( $Values->{ $SLAIDs{Software} }, 'SLA of the pending service is possible.' );
-$Self->False( $Values->{ $SLAIDs{Hardware} }, 'SLA of another service is not possible for the pending service.' );
+$Self->True(
+    $Values->{ $SLAIDs{Software} },
+    'SLA of the pending service is possible.'
+);
+$Self->False(
+    $Values->{ $SLAIDs{Hardware} },
+    'SLA of another service is not possible for the pending service.'
+);
 
 #
 # Type
@@ -403,8 +521,16 @@ $Values = $FlexEditObject->GetPossibleValues(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Values->{ $TypeIDs{Request} }, 'Type Request is possible.' );
-$Self->False( $Values->{ $TypeIDs{Forbidden} }, 'Type Forbidden is removed by ACL.' );
+
+$Self->True(
+    $Values->{ $TypeIDs{Request} },
+    'Type Request is possible.'
+);
+
+$Self->False(
+    $Values->{ $TypeIDs{Forbidden} },
+    'Type Forbidden is removed by ACL.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'Type',
@@ -412,7 +538,11 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->False( $Result->{Success}, 'Type forbidden by ACL is rejected.' );
+
+$Self->False(
+    $Result->{Success},
+    'Type forbidden by ACL is rejected.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'Type',
@@ -420,13 +550,22 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'Type Request is set.' );
+
+$Self->True(
+    $Result->{Success},
+    'Type Request is set.'
+);
 
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->Is( $Ticket{TypeID}, $TypeIDs{Request}, 'Type updated.' );
+
+$Self->Is(
+    $Ticket{TypeID},
+    $TypeIDs{Request},
+    'Type updated.'
+);
 
 $HelperObject->ConfigSettingChange(
     Key   => 'TicketAcl',
@@ -441,10 +580,26 @@ $Values = $FlexEditObject->GetPossibleValues(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Values->{ $ServiceIDs{Hardware} }, 'Service Hardware is possible.' );
-$Self->True( $Values->{ $ServiceIDs{Software} }, 'Service Software is possible.' );
-$Self->False( $Values->{ $ServiceIDs{NotAssigned} }, 'Service not assigned to the customer user is not possible.' );
-$Self->True( exists $Values->{''} ? 1 : 0, 'Empty service is possible.' );
+
+$Self->True(
+    $Values->{ $ServiceIDs{Hardware} },
+    'Service Hardware is possible.'
+);
+
+$Self->True(
+    $Values->{ $ServiceIDs{Software} },
+    'Service Software is possible.'
+);
+
+$Self->False(
+    $Values->{ $ServiceIDs{NotAssigned} },
+    'Service not assigned to the customer user is not possible.'
+);
+
+$Self->True(
+    exists $Values->{''} ? 1 : 0,
+    'Empty service is possible.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'Service',
@@ -452,7 +607,11 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->False( $Result->{Success}, 'Service not assigned to the customer user is rejected.' );
+
+$Self->False(
+    $Result->{Success},
+    'Service not assigned to the customer user is rejected.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'Service',
@@ -460,21 +619,34 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'Service Hardware is set.' );
+
+$Self->True(
+    $Result->{Success},
+    'Service Hardware is set.'
+);
 
 %Editable = $FlexEditObject->GetEditableFields(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Editable{SLA}, 'SLA is editable with a service.' );
+$Self->True(
+    $Editable{SLA},
+    'SLA is editable with a service.'
+);
 
 $Values = $FlexEditObject->GetPossibleValues(
     Field    => 'SLA',
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Values->{ $SLAIDs{Hardware} }, 'SLA of service Hardware is possible.' );
-$Self->False( $Values->{ $SLAIDs{Software} }, 'SLA of service Software is not possible.' );
+$Self->True(
+    $Values->{ $SLAIDs{Hardware} },
+    'SLA of service Hardware is possible.',
+);
+$Self->False(
+    $Values->{ $SLAIDs{Software} },
+    'SLA of service Software is not possible.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'SLA',
@@ -482,7 +654,10 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->False( $Result->{Success}, 'SLA of another service is rejected.' );
+$Self->False(
+    $Result->{Success},
+    'SLA of another service is rejected.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'SLA',
@@ -490,14 +665,27 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'SLA Hardware is set.' );
+$Self->True(
+    $Result->{Success},
+    'SLA Hardware is set.',
+);
 
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->Is( $Ticket{ServiceID}, $ServiceIDs{Hardware}, 'Service updated.' );
-$Self->Is( $Ticket{SLAID},     $SLAIDs{Hardware},     'SLA updated.' );
+
+$Self->Is(
+    $Ticket{ServiceID},
+    $ServiceIDs{Hardware},
+    'Service updated.'
+);
+
+$Self->Is(
+    $Ticket{SLAID},
+    $SLAIDs{Hardware},
+    'SLA updated.'
+);
 
 # Changing the service removes the SLA which is not valid anymore.
 $Result = $FlexEditObject->SetField(
@@ -506,14 +694,25 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'Service Software is set.' );
+$Self->True(
+    $Result->{Success},
+    'Service Software is set.'
+);
 
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->Is( $Ticket{ServiceID}, $ServiceIDs{Software}, 'Service changed.' );
-$Self->False( $Ticket{SLAID}, 'SLA of the previous service removed.' );
+$Self->Is(
+    $Ticket{ServiceID},
+    $ServiceIDs{Software},
+    'Service changed.'
+);
+
+$Self->False(
+    $Ticket{SLAID},
+    'SLA of the previous service removed.'
+);
 
 # Remove the service.
 $Result = $FlexEditObject->SetField(
@@ -522,13 +721,19 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'Service removed.' );
+$Self->True(
+    $Result->{Success},
+    'Service removed.'
+);
 
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->False( $Ticket{ServiceID}, 'Ticket has no service anymore.' );
+$Self->False(
+    $Ticket{ServiceID},
+    'Ticket has no service anymore.'
+);
 
 #
 # Responsible
@@ -552,8 +757,15 @@ $Values = $FlexEditObject->GetPossibleValues(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Values->{$ResponsibleID}, 'Responsible user is possible.' );
-$Self->False( $Values->{$ForbiddenID}, 'Responsible user removed by ACL is not possible.' );
+
+$Self->True(
+    $Values->{$ResponsibleID},
+    'Responsible user is possible.'
+);
+$Self->False(
+    $Values->{$ForbiddenID},
+    'Responsible user removed by ACL is not possible.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'Responsible',
@@ -561,7 +773,11 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->False( $Result->{Success}, 'Responsible forbidden by ACL is rejected.' );
+
+$Self->False(
+    $Result->{Success},
+    'Responsible forbidden by ACL is rejected.'
+);
 
 $Result = $FlexEditObject->SetField(
     Field    => 'Responsible',
@@ -569,13 +785,21 @@ $Result = $FlexEditObject->SetField(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Result->{Success}, 'Responsible is set.' );
+$Self->True(
+    $Result->{Success},
+    'Responsible is set.'
+);
 
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->Is( $Ticket{ResponsibleID}, $ResponsibleID, 'Responsible updated.' );
+
+$Self->Is(
+    $Ticket{ResponsibleID},
+    $ResponsibleID,
+    'Responsible updated.'
+);
 
 $HelperObject->ConfigSettingChange(
     Key   => 'TicketAcl',
@@ -599,7 +823,11 @@ $Result = $FlexEditObject->SetFields(
         Priority => 2,
     },
 );
-$Self->True( $Result->{Success}, 'Service, SLA and priority set in one change set.' );
+$Self->True(
+    $Result->{Success},
+    'Service, SLA and priority set in one change set.'
+);
+
 $Self->IsDeeply(
     $Result->{Applied},
     [qw(Service SLA Priority)],
@@ -610,9 +838,23 @@ $Self->IsDeeply(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->Is( $Ticket{ServiceID},  $ServiceIDs{Software}, 'Batch: service updated.' );
-$Self->Is( $Ticket{SLAID},      $SLAIDs{Software},     'Batch: SLA updated.' );
-$Self->Is( $Ticket{PriorityID}, 2,                     'Batch: priority updated.' );
+$Self->Is(
+    $Ticket{ServiceID},
+    $ServiceIDs{Software},
+    'Batch: service updated.'
+);
+
+$Self->Is(
+    $Ticket{SLAID},
+    $SLAIDs{Software},
+    'Batch: SLA updated.'
+);
+
+$Self->Is(
+    $Ticket{PriorityID},
+    2,
+    'Batch: priority updated.'
+);
 
 # ACL depending on a pending value (form value): queue Misc forbids priority 5.
 $HelperObject->ConfigSettingChange(
@@ -634,7 +876,10 @@ $Values = $FlexEditObject->GetPossibleValues(
     TicketID => $TicketID2,
     UserID   => $UserID,
 );
-$Self->True( $Values->{$PriorityID}, 'Priority 5 is possible in the saved queue.' );
+$Self->True(
+    $Values->{$PriorityID},
+    'Priority 5 is possible in the saved queue.'
+);
 
 $Values = $FlexEditObject->GetPossibleValues(
     Field     => 'Priority',
@@ -642,7 +887,10 @@ $Values = $FlexEditObject->GetPossibleValues(
     UserID    => $UserID,
     Overrides => { Queue => $MiscQueueID },
 );
-$Self->False( $Values->{$PriorityID}, 'Priority 5 is not possible with the pending queue.' );
+$Self->False(
+    $Values->{$PriorityID},
+    'Priority 5 is not possible with the pending queue.'
+);
 
 $Result = $FlexEditObject->SetFields(
     TicketID => $TicketID2,
@@ -652,15 +900,31 @@ $Result = $FlexEditObject->SetFields(
         Priority => $PriorityID,
     },
 );
-$Self->False( $Result->{Success}, 'Change set with a value forbidden by the pending queue is rejected.' );
-$Self->True( $Result->{Errors}->{Priority} ? 1 : 0, 'Error is reported for priority.' );
-$Self->IsDeeply( $Result->{Applied}, [], 'Nothing applied if validation fails.' );
+$Self->False(
+    $Result->{Success},
+    'Change set with a value forbidden by the pending queue is rejected.'
+);
+
+$Self->True(
+    $Result->{Errors}->{Priority} ? 1 : 0,
+    'Error is reported for priority.'
+);
+$Self->IsDeeply(
+    $Result->{Applied},
+    [],
+    'Nothing applied if validation fails.'
+);
 
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->Is( $Ticket{QueueID}, $RawQueueID, 'Queue unchanged after failed validation.' );
+
+$Self->Is(
+    $Ticket{QueueID},
+    $RawQueueID,
+    'Queue unchanged after failed validation.'
+);
 
 $HelperObject->ConfigSettingChange(
     Key   => 'TicketAcl',
@@ -675,8 +939,16 @@ $Result = $FlexEditObject->SetFields(
         Priority => 2,
     },
 );
-$Self->True( $Result->{Success}, 'Unchanged value is accepted.' );
-$Self->IsDeeply( $Result->{Applied}, [], 'Unchanged value is not applied.' );
+$Self->True(
+    $Result->{Success},
+    'Unchanged value is accepted.'
+);
+
+$Self->IsDeeply(
+    $Result->{Applied},
+    [],
+    'Unchanged value is not applied.'
+);
 
 # Lock together with a new owner: the new owner wins.
 $Result = $FlexEditObject->SetFields(
@@ -687,13 +959,26 @@ $Result = $FlexEditObject->SetFields(
         Owner => $ResponsibleID,
     },
 );
-$Self->True( $Result->{Success}, 'Lock and owner set in one change set.' );
+$Self->True(
+    $Result->{Success},
+    'Lock and owner set in one change set.'
+);
 
 %Ticket = $TicketObject->TicketGet(
     TicketID => $TicketID2,
     UserID   => 1,
 );
-$Self->Is( $Ticket{Lock},    'lock',         'Batch: ticket locked.' );
-$Self->Is( $Ticket{OwnerID}, $ResponsibleID, 'Batch: owner from change set, not the locking agent.' );
+
+$Self->Is(
+    $Ticket{Lock},
+    'lock',
+    'Batch: ticket locked.'
+);
+
+$Self->Is(
+    $Ticket{OwnerID},
+    $ResponsibleID,
+    'Batch: owner from change set, not the locking agent.'
+);
 
 1;
