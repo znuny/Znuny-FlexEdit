@@ -185,6 +185,13 @@ sub _Options {
                 ValidateDateInFuture => 1,
                 Calendar             => $Calendar,
             );
+
+            # Stack date and time selection, so both stay fully visible on narrow or zoomed screens.
+            # The format is "<date> - <time>", the separator is the only text between two tags.
+            $Data{DateString} =~ s{
+                \A(.*?>)\s+-\s+(<.*)\z
+            }{<div class="FlexEditPendingDateRow">$1</div><div class="FlexEditPendingTimeRow">$2</div>}xs;
+
             $VacationDays = $LayoutObject->DatepickerGetVacationDays(
                 Calendar => $Calendar,
             );

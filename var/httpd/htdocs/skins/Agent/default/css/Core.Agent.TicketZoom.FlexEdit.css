@@ -208,11 +208,26 @@ did not receive this file, see http://www.gnu.org/licenses/agpl.txt.
         min-width: 0;
     }
 
-    /* Same selects as the note screen, one row. Slightly tighter padding so the sidebar fits. */
+    /* Same selects as the note screen. Date and time are stacked, so both stay visible on zoomed screens. */
     .FlexEditWidget .FlexEditPending .select-field-wrapper {
-        flex-wrap: nowrap;
+        flex-direction: column;
+        align-items: stretch;
         width: 100%;
         max-width: 100%;
+    }
+
+    .FlexEditWidget .FlexEditPending .FlexEditPendingDateRow,
+    .FlexEditWidget .FlexEditPending .FlexEditPendingTimeRow {
+        display: flex;
+        flex-flow: row nowrap;
+        align-items: center;
+        gap: var(--gap-xs);
+        min-width: 0;
+    }
+
+    .FlexEditWidget .FlexEditPending .FlexEditPendingTimeRow select {
+        flex: 0 1 auto;
+        min-width: 0;
     }
 
     .FlexEditWidget .FlexEditPending .select-field-wrapper select {
